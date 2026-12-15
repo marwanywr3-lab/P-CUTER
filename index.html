@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>P-CUTER — Split & compress PDFs in your browser</title>
+  <meta name="claude:search" content="P-CUTER is a PDF tool that runs in the browser. You drop in a PDF, pick or cut pages with scissor dividers, choose a compression level, and download the result. Warm cream drafting-table look with terracotta accents and grid lines; English by default with an Arabic RTL option. Also known as a PDF splitter and compressor." />
+  <meta name="description" content="Split and compress PDF files locally in your browser. Your files never leave your device." />
+  <meta name="theme-color" content="#F7F3EB" />
+  <link rel="icon" href="assets/icon.jpg" />
+  <link rel="preload" href="fonts/Mario-Arabic-Regular.otf" as="font" type="font/otf" crossorigin />
+  <link rel="preload" href="fonts/Mario-Arabic-Regular.otf" as="font" type="font/otf" crossorigin />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/icon.jpg" alt="" class="brand-logo" />
+      <div>
+        <h1>P-CUTER</h1>
+        <p data-i18n="tagline">The architect's desk for cutting and compressing PDFs</p>
+      </div>
+    </div>
+    <div class="top-actions">
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" class="lang-btn is-on" data-lang="en">EN</button>
+      <button type="button" class="lang-btn" data-lang="ar">العربية</button>
+    </div>
+    <button id="zipBtn" class="btn btn-ghost" type="button" data-i18n-title="zipTitle" title="Download the full project source as a ZIP">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="zip">Download project (ZIP)</span>
+    </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- منطقة الرفع -->
+    <section id="dropSection" class="paper drop-wrap">
+      <label id="dropzone" class="dropzone" tabindex="0">
+        <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden />
+        <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+          <path d="M16 6h24l12 12v40H16z" fill="#fff" stroke="#2A2623" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M40 6v12h12" fill="#F1ECE2" stroke="#2A2623" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M34 26v18m0 0l-6-6m6 6l6-6" fill="none" stroke="#D97757" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <strong data-i18n="dropTitle">Drag &amp; drop a PDF here</strong>
+        <span data-i18n="dropSub">or click to choose a file from your device</span>
+        <small data-i18n="dropSmall">Everything runs inside your browser. Your file is never uploaded.</small>
+      </label>
+      <p id="loadError" class="error" hidden></p>
+    </section>
+
+    <!-- مساحة العمل -->
+    <section id="workspace" class="workspace" hidden>
+      <div class="board">
+        <div class="paper file-bar">
+          <div class="file-meta">
+            <strong id="fileName">—</strong>
+            <span id="fileInfo">—</span>
+          </div>
+          <button id="resetBtn" class="btn btn-ghost btn-sm" type="button" data-i18n="another">Another file</button>
+        </div>
+
+        <div class="paper toolbar">
+          <div class="tool-group">
+            <button class="btn btn-sm" data-act="all" type="button" data-i18n="selAll">Select all</button>
+            <button class="btn btn-sm" data-act="none" type="button" data-i18n="selNone">Select none</button>
+            <button class="btn btn-sm" data-act="invert" type="button" data-i18n="invert">Invert</button>
+            <button class="btn btn-sm" data-act="clearcuts" type="button" data-i18n="clearCuts">Clear cuts</button>
+          </div>
+          <form id="rangeForm" class="range-form">
+            <label for="rangeInput" data-i18n="rangeLabel">Page range</label>
+            <input id="rangeInput" type="text" inputmode="numeric" data-i18n-ph="rangePh" placeholder="e.g. 1-3, 5, 8-10" dir="ltr" />
+            <button class="btn btn-sm btn-accent" type="submit" data-i18n="apply">Apply</button>
+          </form>
+        </div>
+
+        <p class="hint" data-i18n="hint">Click a page to keep or remove it. Click ✂ between two pages to place a cut line and split the file.</p>
+
+        <div id="grid" class="grid" aria-label="Pages"></div>
+      </div>
+
+      <aside class="side">
+        <div class="paper panel">
+          <h2 data-i18n="outMode">Output</h2>
+          <div class="seg" role="radiogroup">
+            <button type="button" class="seg-btn is-on" data-mode="extract" role="radio" aria-checked="true" data-i18n="single">Single file</button>
+            <button type="button" class="seg-btn" data-mode="split" role="radio" aria-checked="false" data-i18n="split">Split at cuts</button>
+          </div>
+          <p id="modeNote" class="note"></p>
+        </div>
+
+        <div class="paper panel">
+          <div class="panel-head">
+            <h2 data-i18n="compress">Compression</h2>
+            <label class="switch"><input id="compressOn" type="checkbox" checked /><span></span></label>
+          </div>
+          <div id="compressBody">
+            <div class="level-row"><strong id="levelName"></strong><span id="levelPct" dir="ltr">50</span></div>
+            <input id="level" type="range" min="0" max="100" value="50" />
+            <div class="ticks"><span data-i18n="lvlLight">Light</span><span data-i18n="lvlBal">Balanced</span><span data-i18n="lvlHigh">Extreme</span></div>
+            <p id="levelNote" class="note"></p>
+
+            <div class="sizes">
+              <div class="size-row"><span data-i18n="orig">Original size</span><b id="sizeOrig">—</b></div>
+              <div class="bar"><i id="barOrig" style="width:100%"></i></div>
+              <div class="size-row"><span data-i18n="est">Estimated after</span><b id="sizeEst">—</b></div>
+              <div class="bar bar-accent"><i id="barEst" style="width:50%"></i></div>
+              <small class="muted" data-i18n="estNote">Estimate is approximate; the real size shows after processing.</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="paper panel">
+          <div class="summary" id="summary">—</div>
+          <button id="runBtn" class="btn btn-accent btn-lg" type="button">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span data-i18n="run">Cut &amp; compress</span>
+          </button>
+
+          <div id="progress" class="progress" hidden>
+            <div class="progress-text"><span id="progressText">—</span><span id="progressPct" dir="ltr">0%</span></div>
+            <div class="bar bar-accent"><i id="progressBar" style="width:0%"></i></div>
+          </div>
+          <p id="runError" class="error" hidden></p>
+
+          <div id="results" class="results" hidden>
+            <div class="cut-line"><span data-i18n="ready">✂ Ready to download</span></div>
+            <ul id="resultList"></ul>
+            <button id="downloadAll" class="btn btn-ghost" type="button" hidden data-i18n="dlAll">Download all (ZIP)</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span data-i18n="foot">Built with pdf-lib, pdf.js and JSZip — everything runs in the browser.</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/FileSaver.min.js"></script>
+  <script src="src/project-files.js"></script>
+  <script src="src/App.js"></script>
+</body>
+</html>
